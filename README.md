@@ -1,44 +1,34 @@
-# Tata 1mg — SQL Data Analytics Project
+# Tata 1mg SQL Analysis
 
-## Project Overview
+I used MySQL to explore a simulated Tata 1mg dataset and answer four questions about orders, city demand, express deliveries and Fever & Cold sales.
 
-This project focuses on analysing Tata 1mg's business data using MySQL. The objective is to explore the dataset, perform SQL-based analysis, identify patterns and generate meaningful business insights.
+This is a practice project using simulated data. It is not affiliated with or endorsed by Tata 1mg.
 
-## Tools & Technologies
+## Questions
 
-- MySQL 8.0
-- MySQL Workbench
-- SQL
+1. How many orders were placed in October 2026? How many were delivered, and what were the delivered-order revenue and average order value?
+2. Which 10 cities had the most orders, and what percentage of all orders came from each?
+3. What percentage of completed express orders in each city took more than 60 minutes?
+4. How did Fever & Cold sales by region change between September–October 2025 and the same months in 2026?
 
-## Dataset
+## Tables used
 
-The project uses a relational database containing multiple tables related to Tata 1mg's operations, including customers, cities, consultations, lab bookings and lab tests.
+- `orders`
+- `order_items`
+- `products`
+- `customers`
+- `cities`
 
-## SQL Concepts Used
+## Results
 
-- SELECT, WHERE, ORDER BY
-- GROUP BY and HAVING
-- Aggregate functions
-- INNER JOIN and LEFT JOIN
-- Subqueries
-- Data filtering and manipulation
-- Business-oriented analytical queries
+- **October 2026:** 1,800 orders were placed and 1,658 were delivered. Revenue from delivered orders was ₹1,897,452.05. The average order value for delivered orders was ₹1,144.42.
+- **Orders by city:** Delhi had the most orders, with 5,022 (16.74%). Bengaluru had 4,501 (15.00%), and Mumbai had 3,929 (13.10%). Together, the three cities accounted for 44.84% of orders.
+- **Express deliveries:** Pune had the highest rate of deliveries taking more than 60 minutes: 28.22%. Delhi was next at 8.13%.
+- **Fever & Cold sales:** Sales grew year over year in every region. North had the largest increase at 98.46%.
 
-## Project Structure
+## SQL file
 
-```text
-Tata-1mg-SQL-Data-Analysis/
-│
-├── tata1mg_analysis.sql
-└── README.md
-```
-
-## Business Analysis
-
-The project explores business-related questions using SQL queries to understand customer activity, orders and operational trends.
-
-## Key Insights
-
+`tata1mg_analysis.sql` contains the queries. Run them in MySQL Workbench with the `tata1mg_db` database available.
 To be added after documenting the results of the analysis.
 
 ## Author
