@@ -116,3 +116,148 @@ SELECT
 FROM cte2025
 JOIN cte2026 USING (region)
 ORDER BY yoy_growth_pct DESC;
+
+-- Q5: Weekly Fever Panel bookings and surges
+
+WITH weekly AS (
+    SELECT
+        c.city_name,
+        YEARWEEK(b.booking_datetime, 3) AS year_week,
+        COUNT(*) AS bookings
+    FROM lab_bookings b
+    JOIN lab_tests t
+        ON t.test_id = b.test_id
+    JOIN phlebotomists ph
+        ON ph.phlebotomist_id = b.phlebotomist_id
+    JOIN cities c
+        ON c.city_id = ph.city_id
+    WHERE t.test_category = 'Fever Panel'
+      AND b.booking_datetime >= '2026-08-01'
+    GROUP BY c.city_name, YEARWEEK(b.booking_datetime, 3)
+),
+weekly_with_previous AS (
+    SELECT
+        city_name,
+        year_week,
+        bookings,
+        LAG(bookings) OVER (
+            PARTITION BY city_name
+            ORDER BY year_week
+        ) AS previous_week_bookings
+    FROM weekly
+)
+SELECT
+    city_name,
+    year_week,
+    previous_week_bookings,
+    bookings,
+    ROUND(
+        (bookings - previous_week_bookings) /
+        previous_week_bookings * 100,
+        1
+    ) AS wow_growth_pct
+FROM weekly_with_previous
+WHERE bookings >= 15
+  AND previous_week_bookings IS NOT NULL
+  AND (bookings - previous_week_bookings) / previous_week_bookings > 0.50
+ORDER BY year_week, city_name;
+
+-- Q6: Fever & Cold products marked out of stock
+
+SELECT
+    c.city_name,
+    p.product_name,
+    COUNT(DISTINCT oi.order_id) AS orders_affected,
+    SUM(oi.quantity) AS units_lost
+FROM order_items oi
+JOIN orders o
+    ON o.order_id = oi.order_id
+JOIN products p
+    ON p.product_id = oi.product_id
+JOIN customers cu
+    ON cu.customer_id = o.customer_id
+JOIN cities c
+    ON c.city_id = cu.city_id
+WHERE oi.item_status = 'Out of Stock'
+  AND p.category = 'Fever & Cold'
+  AND o.order_datetime >= '2026-09-01'
+  AND o.order_datetime < '2026-11-01'
+GROUP BY c.city_name, p.product_name
+HAVING COUNT(DISTINCT oi.order_id) >= 5
+ORDER BY orders_affected DESC;
+
+-- Q7: Top three phlebotomists per city, including ties
+
+WITH performance AS (
+    SELECT
+        c.city_name,
+        ph.phlebotomist_id,
+        ph.phlebotomist_name,
+        SUM(b.collection_status = 'Collected') AS collected,
+        SUM(b.collection_status = 'Missed') AS missed
+    FROM lab_bookings b
+    JOIN phlebotomists ph
+        ON ph.phlebotomist_id = b.phlebotomist_id
+    JOIN cities c
+        ON c.city_id = ph.city_id
+    GROUP BY
+        c.city_name,
+        ph.phlebotomist_id,
+        ph.phlebotomist_name
+),
+ranked AS (
+    SELECT
+        city_name,
+        phlebotomist_name,
+        collected,
+        missed,
+        DENSE_RANK() OVER (
+            PARTITION BY city_name
+            ORDER BY collected DESC
+        ) AS ranking
+    FROM performance
+)
+SELECT
+    city_name,
+    ranking,
+    phlebotomist_name,
+    collected,
+    missed
+FROM ranked
+WHERE ranking <= 3
+ORDER BY city_name, ranking;
+
+-- Q8: Generic substitutions and customer savings by category
+
+SELECT
+    bought.category,
+    COUNT(*) AS total_items,
+    SUM(
+        oi.substituted_from_product_id IS NOT NULL
+        AND original.selling_price > oi.unit_price
+    ) AS cheaper_generic_switches,
+    ROUND(
+        100 * SUM(
+            oi.substituted_from_product_id IS NOT NULL
+            AND original.selling_price > oi.unit_price
+        ) / COUNT(*),
+        2
+    ) AS switched_pct,
+    ROUND(
+        SUM(
+            CASE
+                WHEN original.selling_price > oi.unit_price
+                THEN (original.selling_price - oi.unit_price) * oi.quantity
+                ELSE 0
+            END
+        ),
+        2
+    ) AS customer_savings
+FROM order_items oi
+JOIN products bought
+    ON bought.product_id = oi.product_id
+LEFT JOIN products original
+    ON original.product_id = oi.substituted_from_product_id
+WHERE oi.item_status = 'Fulfilled'
+GROUP BY bought.category
+ORDER BY customer_savings DESC;
